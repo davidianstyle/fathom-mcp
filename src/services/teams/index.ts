@@ -1,18 +1,17 @@
-import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import { ServiceContext } from "../../types.js";
 import { textResult } from "../../utils/formatting.js";
 import { fathomFetch } from "../../utils/api.js";
 
-export function registerTeamsTools(
-  server: McpServer,
-  ctx: ServiceContext
-): void {
-  server.tool(
+export function registerTeamsTools(server: McpServer, ctx: ServiceContext): void {
+  server.registerTool(
     "fathom_list_teams",
-    "List all accessible teams",
     {
-      cursor: z.string().optional().describe("Pagination cursor"),
+      description: "List all accessible teams",
+      inputSchema: z.object({
+        cursor: z.string().optional().describe("Pagination cursor"),
+      }),
     },
     async ({ cursor }) => {
       const params: Record<string, string | undefined> = {};
@@ -23,12 +22,14 @@ export function registerTeamsTools(
     }
   );
 
-  server.tool(
+  server.registerTool(
     "fathom_list_team_members",
-    "List members of a team",
     {
-      team: z.string().describe("Team ID"),
-      cursor: z.string().optional().describe("Pagination cursor"),
+      description: "List members of a team",
+      inputSchema: z.object({
+        team: z.string().describe("Team ID"),
+        cursor: z.string().optional().describe("Pagination cursor"),
+      }),
     },
     async ({ team, cursor }) => {
       const params: Record<string, string | undefined> = { team };

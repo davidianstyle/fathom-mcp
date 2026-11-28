@@ -12,13 +12,18 @@
     "test": "vitest run",
     "test:watch": "vitest"
   },
-  "keywords": ["mcp", "fathom", "meetings", "transcripts"],
+  "keywords": [
+    "mcp",
+    "fathom",
+    "meetings",
+    "transcripts"
+  ],
   "author": "David Chang",
   "license": "MIT",
   "dependencies": {
-    "@modelcontextprotocol/sdk": "^1.31.0",
     "commander": "^14.0.3",
-    "zod": "^4.3.6"
+    "zod": "^4.3.6",
+    "@modelcontextprotocol/server": "^2.4.0"
   },
   "devDependencies": {
     "@types/node": "^25.6.0",
