@@ -4,6 +4,12 @@ import { ServiceContext } from "../../types.js";
 import { textResult } from "../../utils/formatting.js";
 import { fathomFetch } from "../../utils/api.js";
 import { pruneMeetingListResponse } from "../../utils/pruneMeetings.js";
+import {
+  searchMeetings,
+  DEFAULT_LIMIT,
+  DEFAULT_MAX_PAGES,
+  DEFAULT_WINDOW_DAYS,
+} from "../../utils/searchMeetings.js";
 
 export function registerMeetingsTools(server: McpServer, ctx: ServiceContext): void {
   server.registerTool(
@@ -75,24 +81,59 @@ export function registerMeetingsTools(server: McpServer, ctx: ServiceContext): v
   server.registerTool(
     "fathom_search_meetings",
     {
-      description: "Search meeting titles, transcripts, and summaries",
+      description: [
+        "Find meetings by TITLE or PARTICIPANT (invitee/recorder name or email) within a bounded time window.",
+        "The Fathom API has no search endpoint, so matching is done client-side over paged /meetings results:",
+        "transcripts, summaries, action items and highlights are NOT searched.",
+        "All whitespace-separated terms must match (case-insensitive substring).",
+        `Coverage is bounded by the window (default: last ${DEFAULT_WINDOW_DAYS} days) and by max_pages (default ${DEFAULT_MAX_PAGES}).`,
+        "Check scan.window_fully_scanned in the result: when it is false, an empty match list means 'not found in what was scanned', not 'does not exist'.",
+      ].join(" "),
       inputSchema: z.object({
-        query: z.string().describe("Search query"),
-        created_after: z.string().optional().describe("ISO 8601 datetime"),
-        created_before: z.string().optional().describe("ISO 8601 datetime"),
+        query: z
+          .string()
+          .describe("Terms to match against meeting title and participant names/emails"),
+        created_after: z
+          .string()
+          .optional()
+          .describe(
+            `ISO 8601 datetime — start of the search window (default: ${DEFAULT_WINDOW_DAYS} days ago)`
+          ),
+        created_before: z
+          .string()
+          .optional()
+          .describe("ISO 8601 datetime — end of the search window"),
         teams: z.array(z.string()).optional().describe("Filter by team IDs"),
-        limit: z.number().optional().describe("Max results to return"),
+        limit: z.number().optional().describe(`Max matches to return (default ${DEFAULT_LIMIT})`),
+        max_pages: z
+          .number()
+          .optional()
+          .describe(
+            `Max /meetings pages to scan (default ${DEFAULT_MAX_PAGES}); raise to search further back`
+          ),
       }),
     },
-    async ({ query, created_after, created_before, teams, limit }) => {
-      const params: Record<string, string | string[] | undefined> = { query };
-      if (created_after) params.created_after = created_after;
-      if (created_before) params.created_before = created_before;
-      if (teams) params["teams[]"] = teams;
-      if (limit) params.limit = String(limit);
-
-      const res = await fathomFetch(ctx, "/meetings", { params });
-      return textResult(res);
+    async ({ query, created_after, created_before, teams, limit, max_pages }) => {
+      const result = await searchMeetings(
+        ({ cursor, createdAfter, createdBefore, teams: teamIds }) => {
+          const params: Record<string, string | string[] | undefined> = {
+            created_after: createdAfter,
+          };
+          if (createdBefore) params.created_before = createdBefore;
+          if (teamIds) params["teams[]"] = teamIds;
+          if (cursor) params.cursor = cursor;
+          return fathomFetch(ctx, "/meetings", { params });
+        },
+        {
+          query,
+          createdAfter: created_after,
+          createdBefore: created_before,
+          teams,
+          limit,
+          maxPages: max_pages,
+        }
+      );
+      return textResult(result);
     }
   );
 
