@@ -1,4 +1,4 @@
-import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { McpServer } from "@modelcontextprotocol/server";
 import { ServiceContext } from "./types.js";
 import { registerMeetingsTools } from "./services/meetings/index.js";
 import { registerWebhooksTools } from "./services/webhooks/index.js";
